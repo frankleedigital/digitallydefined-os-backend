@@ -219,14 +219,14 @@ function runTests() {
   console.log('\n=== meta-auth test harness ===\n');
 
   // Ensure required Meta env vars exist for harness execution.
-  Deno.env.get('META_APP_ID') = Deno.env.get('META_APP_ID') || 'meta_app_id';
-  Deno.env.get('META_APP_SECRET') = Deno.env.get('META_APP_SECRET') || 'meta_app_secret';
-  Deno.env.get('FACEBOOK_ACCESS_TOKEN') = Deno.env.get('FACEBOOK_ACCESS_TOKEN') || 'fb_access_token';
-  Deno.env.get('FACEBOOK_PAGE_ID') = Deno.env.get('FACEBOOK_PAGE_ID') || 'fb_page_id';
-  Deno.env.get('INSTAGRAM_BUSINESS_ACCOUNT_ID') = Deno.env.get('INSTAGRAM_BUSINESS_ACCOUNT_ID') || 'ig_business_id';
-  Deno.env.get('THREADS_APP_ID') = Deno.env.get('THREADS_APP_ID') || 'threads_app_id';
-  Deno.env.get('THREADS_APP_SECRET') = Deno.env.get('THREADS_APP_SECRET') || 'threads_app_secret';
-  Deno.env.get('THREADS_USER_ID') = Deno.env.get('THREADS_USER_ID') || 'threads_user_id';
+  if (!Deno.env.get('META_APP_ID')) Deno.env.set('META_APP_ID', 'meta_app_id');
+  if (!Deno.env.get('META_APP_SECRET')) Deno.env.set('META_APP_SECRET', 'meta_app_secret');
+  if (!Deno.env.get('FACEBOOK_ACCESS_TOKEN')) Deno.env.set('FACEBOOK_ACCESS_TOKEN', 'fb_access_token');
+  if (!Deno.env.get('FACEBOOK_PAGE_ID')) Deno.env.set('FACEBOOK_PAGE_ID', 'fb_page_id');
+  if (!Deno.env.get('INSTAGRAM_BUSINESS_ACCOUNT_ID')) Deno.env.set('INSTAGRAM_BUSINESS_ACCOUNT_ID', 'ig_business_id');
+  if (!Deno.env.get('THREADS_APP_ID')) Deno.env.set('THREADS_APP_ID', 'threads_app_id');
+  if (!Deno.env.get('THREADS_APP_SECRET')) Deno.env.set('THREADS_APP_SECRET', 'threads_app_secret');
+  if (!Deno.env.get('THREADS_USER_ID')) Deno.env.set('THREADS_USER_ID', 'threads_user_id');
 
   console.log('1. Env completeness probes');
   const all = validateAll();

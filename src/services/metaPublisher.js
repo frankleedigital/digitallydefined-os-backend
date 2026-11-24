@@ -123,6 +123,41 @@ export async function publishToInstagram({ imageUrl, caption }) {
 }
 
 /**
+ * Publish a text post to Threads
+ */
+export async function publishToThreads({ text }) {
+  const userId = process.env.THREADS_USER_ID;
+  const accessToken = process.env.THREADS_ACCESS_TOKEN;
+  if (!userId || !accessToken) {
+    throw new Error('THREADS_USER_ID or THREADS_ACCESS_TOKEN is not configured in backend environment');
+  }
+
+  const url = `${FB_GRAPH_BASE}/${userId}/threads`;
+  const body = new URLSearchParams();
+  body.append('media_type', 'TEXT');
+  body.append('text', String(text).trim());
+  body.append('access_token', accessToken);
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString()
+  });
+
+  if (!res.ok) {
+    const err = await res.text().catch(() => '');
+    throw new Error(`Threads post failed (${res.status}): ${err.slice(0, 250)}`);
+  }
+
+  const data = await res.json();
+  return {
+    success: true,
+    platform: 'threads',
+    postId: data.id
+  };
+}
+
+/**
  * Unified Dispatcher: Publishes to requested channels directly via Meta Graph API
  */
 export async function publishToMetaChannels(postData) {
@@ -172,6 +207,34 @@ export async function publishToMetaChannels(postData) {
     }
   }
 
+  // 3. Threads
+  if (platforms.includes('threads')) {
+    if (process.env.THREADS_USER_ID && process.env.THREADS_ACCESS_TOKEN) {
+      try {
+        const threadsUrl = `${FB_GRAPH_BASE}/${process.env.THREADS_USER_ID}/threads`;
+        const threadsBody = new URLSearchParams();
+        threadsBody.append('media_type', 'TEXT');
+        threadsBody.append('text', fullMessage);
+        threadsBody.append('access_token', process.env.THREADS_ACCESS_TOKEN);
+        const threadsRes = await fetch(threadsUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: threadsBody.toString()
+        });
+        if (!threadsRes.ok) {
+          const err = await threadsRes.text().catch(() => '');
+          throw new Error(`Threads post failed (${threadsRes.status}): ${err.slice(0, 250)}`);
+        }
+        const threadsData = await threadsRes.json();
+        results.threads = { success: true, platform: 'threads', postId: threadsData.id };
+      } catch (err) {
+        errors.push(`Threads: ${err.message}`);
+      }
+    } else {
+      errors.push('Threads: Skipped (THREADS_USER_ID or THREADS_ACCESS_TOKEN not set)');
+    }
+  }
+
   return {
     success: Object.keys(results).length > 0,
     published: results,
@@ -184,5 +247,6 @@ export default {
   getPageAccessToken,
   publishToFacebookPage,
   publishToInstagram,
+  publishToThreads,
   publishToMetaChannels
 };

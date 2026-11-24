@@ -2,7 +2,8 @@
 // Make.com Social Media Auto-Publishing Integration for DigitallyDefined
 // Triggers Make.com scenarios via webhook to publish to Facebook, Instagram, Threads, Pinterest
 
-const MAKE_WEBHOOK_URL = process.env.MAKE_SOCIAL_WEBHOOK_URL || 'https://hook.us2.make.com/bvzxj457hrqltu3l08s8cg41a2m3va4a';
+const MAKE_WEBHOOK_URL = process.env.MAKE_SOCIAL_WEBHOOK_URL;
+if (!MAKE_WEBHOOK_URL) console.warn('[makePublisher] MAKE_SOCIAL_WEBHOOK_URL is not set. Make.com publishing will fail.');
 
 /**
  * Dispatch a social media post payload to Make.com
@@ -17,6 +18,7 @@ const MAKE_WEBHOOK_URL = process.env.MAKE_SOCIAL_WEBHOOK_URL || 'https://hook.us
  * @returns {Promise<{success: boolean, message: string, timestamp: number}>}
  */
 export async function publishToMake(postData) {
+  if (!MAKE_WEBHOOK_URL) throw new Error('MAKE_SOCIAL_WEBHOOK_URL is not configured');
   if (!postData || !postData.content) {
     throw new Error('postData.content is required for social publishing');
   }
