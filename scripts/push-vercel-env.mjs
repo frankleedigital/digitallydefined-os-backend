@@ -104,10 +104,6 @@ if (!fs.existsSync(envPath)) {
 
 const local = parseEnvFile(envPath);
 
-// The local .env has DASHBOARD_API_KEY masked ("Digita...2026"); the real value
-// the dashboard frontend sends (VITE_DASHBOARD_API_KEY) is the canonical one.
-local.DASHBOARD_API_KEY = "DigitallyDefined-OS-2026";
-
 // OmniRoute is local-only. Force the serverless runtime to skip it and use the
 // direct Gemini provider instead of attempting an unreachable localhost call.
 local.OMNIROUTE_DISABLED = "true";

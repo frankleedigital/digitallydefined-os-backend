@@ -1156,25 +1156,6 @@ async function runGeminiAgent(message, systemPrompt, options = {}) {
       model: callerModel,
     });
   }
-  if (geminiKey) {
-    const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
-    // Lighter flash models have more spare capacity and answer when the
-    // flagship flash models are overloaded (503 "high demand").
-    const geminiModels = [...new Set([
-      callerModel,
-      'gemini-3.5-flash-lite',
-      'gemini-1.5-flash',
-      'gemini-flash-latest',
-    ])];
-    for (const model of geminiModels) {
-      providers.push({
-        name: model === callerModel ? 'gemini-direct' : `gemini-direct (${model})`,
-        url: geminiUrl,
-        key: geminiKey,
-        model,
-      });
-    }
-  }
 
   let lastError = 'No AI provider attempted';
   const attempts = [];
@@ -3110,3 +3091,4 @@ export default async function handler(req, res) {
     });
   }
 }
+
