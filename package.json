@@ -23,6 +23,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1156.0",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "@supabase/supabase-js": "^2.112.2",
+    "@vercel/speed-insights": "^2.1.1",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.22.2",
