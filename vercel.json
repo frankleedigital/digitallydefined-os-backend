@@ -43,6 +43,10 @@
     {
       "source": "/api/cron-kb",
       "destination": "/api/cron-kb.js"
+    },
+    {
+      "source": "/status",
+      "destination": "/api/speed-insights-demo.js"
     }
   ],
   "headers": [
