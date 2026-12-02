@@ -76,10 +76,12 @@ const ALLOWED_ACTIONS = new Set([
   'slack.report',
   'gumroad.products',
   'automation.sync',
+  'automation.status',
   'automation.list',
   'automation.logs',
   'automation.events',
   'automation.run',
+  'automation.trigger',
   'subscribe',
   'contact',
   // Public funnel: the Digital Superpower Quiz. Handled by
@@ -156,6 +158,7 @@ const GET_ONLY_ACTIONS = new Set([
 // HTTP verb is safe. Kept in sync with supabase/functions/_shared/action-registry.ts.
 const GET_OR_POST_ACTIONS = new Set([
   'dashboard',
+  'automation.status',
   'automation.list',
   'automation.logs',
   'automation.events',
@@ -164,6 +167,7 @@ const GET_OR_POST_ACTIONS = new Set([
 const POST_ONLY_ACTIONS = new Set([
   'automation.sync',
   'automation.run',
+  'automation.trigger',
 ]);
 
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
@@ -2232,58 +2236,70 @@ export default async function handler(req, res) {
       });
     }
 
+    if (action === 'automation.status') {
+      if (!checkDashboardApiKey(req)) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+      const { getAutomationStatus } = await import('../src/routes/automations.js');
+      return res.status(200).json(await getAutomationStatus());
+    }
+
     if (action === 'automation.sync') {
       if (!checkDashboardApiKey(req)) {
         return res.status(401).json({ error: 'Unauthorized' });
       }
-
+      const { runCollectors } = await import('../src/services/kb/collectors/index.js');
+      const result = await runCollectors({ only: ['automation-status', 'automation-execution'] });
       return res.status(200).json({
+        success: true,
         status: 'success',
-        message: 'Vault synced successfully',
+        message: 'Automation telemetry synced',
         timestamp: Date.now(),
-        data: {
-          leads: 12,
-          revenue: 48000,
-          conversion: 0.18,
-        },
+        result,
       });
     }
 
     if (action === 'automation.list') {
-      return res.status(200).json({
-        status: 'success',
-        automations: [
-          { id: 'auto-001', name: 'Daily Vault Sync', status: 'active' },
-          { id: 'auto-002', name: 'Lead Enrichment', status: 'active' },
-        ],
-      });
-    }
-
-    if (action === 'automation.logs') {
-      return res.status(200).json({
-        status: 'success',
-        logs: [
-          { id: 'log-001', event: 'Vault Sync Completed', timestamp: Date.now() },
-          { id: 'log-002', event: 'Lead Enrichment Triggered', timestamp: Date.now() - 3600000 },
-        ],
-      });
-    }
-
-    if (action === 'automation.run') {
       if (!checkDashboardApiKey(req)) {
         return res.status(401).json({ error: 'Unauthorized' });
       }
+      const { listAutomationsAndJobs } = await import('../src/routes/automations.js');
+      return res.status(200).json(await listAutomationsAndJobs());
+    }
 
+    if (action === 'automation.logs') {
+      if (!checkDashboardApiKey(req)) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+      const { listAutomationsAndJobs } = await import('../src/routes/automations.js');
+      const data = await listAutomationsAndJobs();
       return res.status(200).json({
+        success: true,
         status: 'success',
-        message: 'Dashboard command executed',
+        logs: data.jobs || [],
       });
     }
 
+    if (action === 'automation.run' || action === 'automation.trigger') {
+      if (!checkDashboardApiKey(req)) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+      const workerId = req.body?.id || req.body?.workerId || req.query?.id || 'analytics-loop';
+      const { triggerAutomation } = await import('../src/routes/automations.js');
+      const result = await triggerAutomation(workerId);
+      return res.status(result.success ? 200 : 400).json(result);
+    }
+
     if (action === 'automation.events') {
+      if (!checkDashboardApiKey(req)) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+      const { listAutomationsAndJobs } = await import('../src/routes/automations.js');
+      const data = await listAutomationsAndJobs();
       return res.status(200).json({
+        success: true,
         status: 'success',
-        events: [{ id: 'evt-001', type: 'sync', timestamp: Date.now() }],
+        events: data.jobs || [],
       });
     }
 

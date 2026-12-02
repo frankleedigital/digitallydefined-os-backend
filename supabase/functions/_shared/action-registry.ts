@@ -45,11 +45,13 @@ export const AUTHED_ACTIONS = [
   "mentor.dev",
   "hermes.agent",
   "intelligence",
+  "automation.status",
   "automation.list",
   "automation.logs",
   "automation.events",
   "automation.sync",
   "automation.run",
+  "automation.trigger",
   "integration.googleAnalytics",
   "integration.social",
   "integration.email",
@@ -80,6 +82,7 @@ export const GET_ONLY_ACTIONS = [
  */
 export const GET_OR_POST_ACTIONS = [
   "dashboard",
+  "automation.status",
   "automation.list",
   "automation.logs",
   "automation.events",
@@ -89,6 +92,7 @@ export const GET_OR_POST_ACTIONS = [
 export const POST_ONLY_ACTIONS = [
   "automation.sync",
   "automation.run",
+  "automation.trigger",
   "puter.run_agent",
 ] as const;
 
