@@ -21,6 +21,10 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/api/health",
+      "destination": "/api/health.js"
+    },
+    {
       "source": "/hermes-mcp",
       "destination": "/api/hermes-mcp.js"
     },
