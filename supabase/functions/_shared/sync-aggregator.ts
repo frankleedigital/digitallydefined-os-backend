@@ -572,7 +572,7 @@ Respond ONLY with a JSON object in this exact format (no markdown, no extra text
 }`;
 
   try {
-    const { omniRoute } = await import('./omniroute.js');
+    const { omniRoute } = await import('./omniroute.ts');
     const result = await omniRoute(prompt, {
       systemPrompt: 'You are a business analyst AI. Provide concise, actionable insights in JSON format.',
       jsonMode: true,
