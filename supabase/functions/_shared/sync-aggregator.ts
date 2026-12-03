@@ -665,11 +665,9 @@ export async function aggregateDashboardData(options = {}) {
   sheetsResult = await fetchSheetsData();
 
   let topAsset = 'N/A';
-  let topAssetValue = 0;
 
   if (notionRaw?.ideas?.results?.length) {
     topAsset = `Notion Ideas (${notionRaw.ideas.results.length})`;
-    topAssetValue = notionRaw.ideas.results.length * 1000;
   }
 
   const alerts = [];
