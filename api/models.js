@@ -1,14 +1,15 @@
-// /api/models/index.js
-// Directory-based serverless function — GET /api/models
-// Dashboard model-selector needs the REAL OmniRoute model registry grouped by tier.
-//
-// Reuses the canonical handler from src/routes/setModel.js (same logic the
-// local Express dev server uses). Minimal CORS / OPTIONS / body handling so
-// browser fetch() calls succeed with CORS.
+// api/models.js
+// Handles:
+//   GET  /api/models
+//   POST /api/set-model
+//   GET  /api/active-model
 
-import { handleGetModels } from "../src/routes/setModel.js";
+import {
+  handleGetModels,
+  handleSetModel,
+  handleGetActiveModel,
+} from "../src/routes/setModel.js";
 
-// Allowed origins for the dashboard & local development.
 const ALLOWED_ORIGINS = [
   "https://dashboard.digitallydefined.agency",
   "https://digitallydefined.online",
@@ -21,12 +22,17 @@ const ALLOWED_ORIGINS = [
 
 function resolveCorsOrigin(req) {
   const origin = req.headers && req.headers.origin;
-  if (origin && ALLOWED_ORIGINS.includes(origin)) return origin;
+
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    return origin;
+  }
+
   return "https://dashboard.digitallydefined.agency";
 }
 
 export default async function handler(req, res) {
   const corsOrigin = resolveCorsOrigin(req);
+
   res.setHeader("Access-Control-Allow-Origin", corsOrigin);
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader(
@@ -37,11 +43,25 @@ export default async function handler(req, res) {
   res.setHeader("Vary", "Origin");
 
   if (req.method === "OPTIONS") {
-    res.statusCode = 200;
-    res.end();
-    return;
+    return res.status(200).end();
   }
 
-  // Vercel parses application/json into req.body for us.
-  await handleGetModels(req, res);
+  const action = String(req.query?.action || "").toLowerCase();
+
+  if (req.method === "POST" || action === "set") {
+    return handleSetModel(req, res);
+  }
+
+  if (action === "active") {
+    return handleGetActiveModel(req, res);
+  }
+
+  if (req.method !== "GET") {
+    return res.status(405).json({
+      ok: false,
+      error: "Method not allowed",
+    });
+  }
+
+  return handleGetModels(req, res);
 }
