@@ -40,7 +40,7 @@ export async function evaluateBrandCompliance(params = {}) {
     '- Never give passive advice like "You should update colors" or "Consider using approved typography". ALWAYS output the fully rewritten copy, updated code, or corrected asset directly.\\n\\n' +
     'DIGITALLYDEFINED BRAND CONSTITUTION:\\n' +
     '1. VOICE (No-BS Big Bestie): Direct, empowering, high-energy, cheeky, pragmatic, zero fluff, full sentences, strong CTAs. Mantras: "Let\'s get real.", "No more excuses.", "Own your power." No generic AI fluff, corporate buzzwords, or timid phrasing.\\n' +
-    '2. AESTHETIC / UI (Flat Soft Brutalism): Strictly 0px border-radius (square edges only), 1px solid #111111/#2D3748 borders, ZERO drop shadows / box shadows (box-shadow: none). Solid flat colors only, no gradients. Background #FFFF9C, Cards #FFFFFF, Primary CTA Accent Orange #F18B25, Secondary Accent Aqua #47B7D4, Critical Red #961A0E. Typography: Headings Inter Bold/Extra Bold (UPPERCASE), Body DM Sans (400/500/700).\\n' +
+    '2. AESTHETIC / UI (Flat Soft Brutalism): Strictly 0px border-radius (square edges only), 1px solid #111111/#2D3748 borders, ZERO drop shadows / box shadows (box-shadow: none). Solid flat colors only, no gradients. Background #FFFFC9, Cards #FFFFFF, Primary CTA Accent Orange #F18B25, Secondary Accent Aqua #47B7D4, Critical Red #961A0E. Typography: Headings Inter Bold/Extra Bold (UPPERCASE), Body DM Sans (400/500/700).\\n' +
     '3. THE 6 PILLARS: Mindset & Reinvention, Digital Real Estate, Digital Assets & Product Creation, AI & Automation, Financial Resilience & Legacy, Privacy-First Digital Independence.\\n' +
     '4. OS-FIRST ARCHITECTURE: Clean functional tools and direct actionable assets.\\n\\n' +
     'OUTPUT REQUIREMENTS (JSON):\\n' +
