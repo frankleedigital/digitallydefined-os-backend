@@ -59,6 +59,10 @@
     {
       "source": "/api/active-model",
       "destination": "/api/models.js?action=active"
+    },
+    {
+      "source": "/api/business-partner",
+      "destination": "/api/index.js"
     }
   ],
   "headers": [
