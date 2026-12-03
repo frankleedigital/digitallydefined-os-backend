@@ -1,0 +1,16 @@
+{
+  "name": "digitallydefined-tool-transformer",
+  "version": "1.0.0",
+  "description": "Transform arbitrary HTML into DigitallyDefined branded tools.",
+  "type": "module",
+  "bin": {
+    "dd-transform": "./index.js"
+  },
+  "scripts": {
+    "transform": "node index.js"
+  },
+  "dependencies": {
+    "linkedom": "^0.18.0"
+  },
+  "private": true
+}
