@@ -199,6 +199,12 @@ function getRateLimitMap() {
 
 const FETCH_TIMEOUT_MS = 5000;
 
+// Per-provider budget for AI calls on the OmniRoute gateway. Free-tier models
+// complete in 10-38s, so a 12s cap (the old value) always timed out and the
+// call fell through to the dead Gemini fallback. Kept under Vercel's 60s
+// maxDuration. Override via OMNIROUTE_TIMEOUT_MS without redeploying.
+const OMNIROUTE_TIMEOUT_MS = Math.min(50000, Number(process.env.OMNIROUTE_TIMEOUT_MS) || 45000);
+
 // Accept base URL with or without a trailing "/v1"; always resolve to "<origin>/v1/chat/completions".
 function omnirouteEndpoint(raw) {
   const base = String(raw || process.env.OMNIROUTE_BASE_URL || 'http://localhost:20128/v1')
@@ -213,8 +219,9 @@ const AI_PROVIDERS = {
   gemini: {
     baseUrl: 'https://generativelanguage.googleapis.com',
     keyEnv: 'GEMINI_API_KEY',
-    models: ['gemini-3.5-flash-lite'],
-    defaultModel: 'gemini-3.5-flash-lite',
+    // Gemini 3.5 credits are exhausted — not a default for this stack.
+    models: ['gemini-2.5-flash-lite'],
+    defaultModel: 'gemini-2.5-flash-lite',
     priority: 0,
   },
   omniroute: {
@@ -1179,7 +1186,7 @@ async function runGeminiAgent(message, systemPrompt, options = {}) {
             'User-Agent': 'DigitallyDefined-Backend/1.0 (+https://digitallydefined.store)',
           },
           body: JSON.stringify({ ...requestBody, model: provider.model }),
-        }, Math.min(12000, Number(options.timeoutMs) || 12000));
+        }, Math.min(OMNIROUTE_TIMEOUT_MS, Number(options.timeoutMs) || OMNIROUTE_TIMEOUT_MS));
 
         // Read the body as text once, then try JSON — gives a useful diagnostic
         // even when an upstream returns an HTML block page instead of JSON.
@@ -1248,13 +1255,16 @@ async function fetchAIBrief(context) {
       model: process.env.OMNIROUTE_MODEL || 'auto',
     });
   }
+  // Gemini 3.5 credits are exhausted — this stack no longer routes AI to
+  // Gemini. Opt back in explicitly with GEMINI_FALLBACK_ENABLED=true if a key
+  // is ever replenished; never hardcode a gemini-3.5 model id by default.
   const briefGeminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
-  if (briefGeminiKey) {
+  if (briefGeminiKey && process.env.GEMINI_FALLBACK_ENABLED === 'true') {
     candidates.push({
       name: 'gemini-direct',
       url: `${(process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai').replace(/\/+$/, '')}/chat/completions`,
       key: briefGeminiKey,
-      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite',
     });
   }
 
@@ -1291,7 +1301,7 @@ Respond ONLY with a JSON object in this exact format (no markdown, no extra text
     const result = await runGeminiAgent(
       prompt,
       'You are the DigitallyDefined business analyst. Reply ONLY with the JSON object requested — no markdown, no extra text.',
-      { jsonMode: true, timeoutMs: 12000 }
+      { jsonMode: true, timeoutMs: OMNIROUTE_TIMEOUT_MS }
     );
 
     const cleaned = String(result.reply || '').replace(/```json|```/g, '').trim();

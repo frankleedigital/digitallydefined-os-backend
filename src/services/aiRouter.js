@@ -135,13 +135,13 @@ export async function callVertexGemini(model, prompt, options = {}) {
   const apiKey = env.gemini.apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
   if (!apiKey) return failed('vertex-gemini', 'GEMINI_API_KEY not configured');
 
-  const modelId = resolveVertexModel(model) || 'gemini-3.5-flash-lite';
+  const modelId = resolveVertexModel(model) || 'gemini-2.5-flash-lite';
   const endpoint = (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta/openai').replace(/\/+$/, '') + '/chat/completions';
 
-  // Verified live Google Cloud Vertex/Gemini models (fastest sub-second latency)
+  // Google Gemini fallback models (only reached when GEMINI_FALLBACK_ENABLED=true).
   const candidateModels = [
-    'gemini-3.5-flash-lite',
-    'gemini-3.1-flash-lite',
+    'gemini-2.5-flash-lite',
+    'gemini-2.5-flash',
   ];
 
   const messages = [];
@@ -424,11 +424,13 @@ export async function generate(model, prompt, options = {}) {
     console.log('[HERMES] skip omniroute (not configured)');
   }
 
-  // FALLBACK1: Vertex Gemini (when configured) — sanitized model, independent.
-  if (isVertexConfigured()) {
+  // FALLBACK1: Vertex Gemini — sanitized model, independent. Off by default:
+  // this stack runs on OmniRoute free models, and Gemini 3.5 credits are gone.
+  // Re-enable with GEMINI_FALLBACK_ENABLED=true only when a key is replenished.
+  if (isVertexConfigured() && process.env.GEMINI_FALLBACK_ENABLED === 'true') {
     attempts.push({ name: 'vertex-gemini', model: resolveVertexModel(omnirouteModel), fn: () => callVertexGemini(omnirouteModel, prompt, options) });
   } else {
-    console.log('[HERMES] skip vertex-gemini (GEMINI_API_KEY not configured)');
+    console.log('[HERMES] skip vertex-gemini (opt-in via GEMINI_FALLBACK_ENABLED)');
   }
 
   // FALLBACK2: AgentRouter (when configured)
