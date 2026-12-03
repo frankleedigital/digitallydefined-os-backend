@@ -51,6 +51,14 @@
     {
       "source": "/api/models",
       "destination": "/api/models.js"
+    },
+    {
+      "source": "/api/set-model",
+      "destination": "/api/models.js?action=set"
+    },
+    {
+      "source": "/api/active-model",
+      "destination": "/api/models.js?action=active"
     }
   ],
   "headers": [
