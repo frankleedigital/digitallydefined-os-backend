@@ -1,7 +1,7 @@
 // src/agents/visualAssetGenerator.js — Visual Asset & SVG Generator AI Agent
 // Purpose: Generates production-ready SVG cover graphics, badges, banner specs,
 // and social visual cards strictly adhering to DigitallyDefined Flat Soft Brutalism standards.
-// (0px border-radius, 1px solid #111111 borders, #FFFFC9 bg, #FFFFFF cards, #F18B25 orange accent).
+// (0px border-radius, 1px solid #111111 borders, #FFFCF9 bg, #FFFFFF cards, #F18B25 orange accent).
 
 import { parseJsonReply } from '../services/ai.js';
 import { aiRouter } from '../services/aiRouter.js';
@@ -18,7 +18,7 @@ export async function generateVisualAsset(params = {}) {
     '- Strictly 0px border-radius (square edges only).\n' +
     '- 1px solid #111111 borders on cards and containers.\n' +
     '- ZERO drop shadows or blur filters (flat solid geometry).\n' +
-    '- Colors: Background #FFFFC9, Cards #FFFFFF, Primary Text #111111, Accent Orange #F18B25, Accent Aqua #47B7D4, Alert Red #C20F0A.\n' +
+    '- Colors: Background #FFFCF9, Cards #FFFFFF, Primary Text #111111, Accent Orange #F18B25, Accent Aqua #47B7D4, Alert Red #C20F0A.\n' +
     '- Typography: Inter Bold uppercase for titles, DM Sans for body text.\n\n' +
     'Return a structured JSON response with:\n' +
     '- assetType: string\n' +
@@ -37,7 +37,7 @@ export async function generateVisualAsset(params = {}) {
 
   // Fallback deterministic SVG generator
   const fallbackSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
-  <rect width="800" height="500" fill="#FFFFC9" />
+  <rect width="800" height="500" fill="#FFFCF9" />
   <rect x="40" y="40" width="720" height="420" fill="#FFFFFF" stroke="#111111" stroke-width="2" />
   <rect x="40" y="40" width="720" height="70" fill="#111111" />
   <text x="65" y="85" fill="#2A9D5C" font-family="Inter, sans-serif" font-weight="800" font-size="14" letter-spacing="2">DIGITALLYDEFINED OS</text>
@@ -55,7 +55,7 @@ export async function generateVisualAsset(params = {}) {
     assetType,
     svgCode: fallbackSvg,
     designSpecs: {
-      background: '#FFFFC9',
+      background: '#FFFCF9',
       cardColor: '#FFFFFF',
       primaryColor: '#111111',
       accentColor: '#F18B25',

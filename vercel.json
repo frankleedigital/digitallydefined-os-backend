@@ -47,6 +47,10 @@
     {
       "source": "/api/cron-kb",
       "destination": "/api/cron-kb.js"
+    },
+    {
+      "source": "/api/models",
+      "destination": "/api/models.js"
     }
   ],
   "headers": [
