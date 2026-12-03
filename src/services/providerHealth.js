@@ -20,20 +20,35 @@ export async function checkOmniRoute() {
   if (!env.omniroute.apiKey || !env.omniroute.baseUrl) {
     return { provider: 'omniroute', ...base('unhealthy'), latency: Date.now() - started, error: 'OMNIROUTE_API_KEY or OMNIROUTE_BASE_URL not configured' };
   }
-  const url = String(env.omniroute.baseUrl).replace(/\/+$/, '') + '/models';
-  const { res, latencyMs, error } = await timedFetch(url, { headers: { Authorization: 'Bearer ' + env.omniroute.apiKey } });
+  const routeUrl = String(env.omniroute.baseUrl).replace(/\/+$/, '');
+  // Probe with a minimal free completion, NOT the full /v1/models catalog. The
+  // catalog is a ~2MB payload that, over the Cloudflare tunnel from Vercel,
+  // exceeds a short budget and made the panel read "unhealthy" even when free
+  // AI was actually working. A tiny free completion is fast and is the truest
+  // signal that this stack's AI runs on OmniRoute free models.
+  const probeModel = process.env.OMNIROUTE_HEALTH_MODEL || 'auto/best-free';
+  const { res, latencyMs, error } = await timedFetch(routeUrl + '/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + env.omniroute.apiKey,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'User-Agent': 'DigitallyDefined-Backend/1.0 (+https://digitallydefined.store)',
+    },
+    body: JSON.stringify({ model: probeModel, messages: [{ role: 'user', content: 'ok' }], max_tokens: 1, stream: false }),
+  }, 30000);
   if (!res) return { provider: 'omniroute', ...base('unhealthy'), latency: latencyMs, error: error || 'unreachable' };
   if (res.status === 401 || res.status === 403) return { provider: 'omniroute', ...base('unhealthy'), latency: latencyMs, authenticated: false, reachable: true, error: 'auth failed HTTP ' + res.status };
-  if (!res.ok) return { provider: 'omniroute', ...base('degraded'), latency: latencyMs, authenticated: true, reachable: true, error: 'HTTP ' + res.status };
-  let count = 0;
-  try { const d = await res.json(); const l = Array.isArray(d) ? d : d.data || d.models || []; count = Array.isArray(l) ? l.length : 0; } catch { /* noop */ }
-  return { provider: 'omniroute', status: 'healthy', latency: latencyMs, authenticated: true, reachable: true, availableModels: [], modelCount: count };
+  let servedModel = null;
+  if (res.ok) { try { servedModel = (await res.json()).model || null; } catch { /* noop */ } }
+  if (!res.ok) return { provider: 'omniroute', ...base('degraded'), latency: latencyMs, authenticated: true, reachable: true, error: 'HTTP ' + res.status, servedModel: null };
+  return { provider: 'omniroute', status: 'healthy', latency: latencyMs, authenticated: true, reachable: true, availableModels: [], servedModel };
 }
 
 export async function checkVertex() {
   const started = Date.now();
   const apiKey = env.gemini.apiKey;
-  const model = env.vertex.model || env.gemini.model || 'gemini-3.5-flash';
+  const model = env.vertex.model || env.gemini.model || 'gemini-2.5-flash-lite';
   if (!apiKey) return { provider: 'vertex-gemini', ...base('unhealthy'), latency: Date.now() - started, error: 'GEMINI_API_KEY not configured' };
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
   const { res, latencyMs, error } = await timedFetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: 'ok' }] }] }) }, 20000);
@@ -86,7 +101,7 @@ export async function checkAllProviders() {
     providerHealth: byName,
     fallbackOrder: order,
     providerLatencies: Object.fromEntries(order.map((p) => [p, byName[p].latency])),
-    currentModel: activeProvider === 'vertex-gemini' ? (env.vertex.model || env.gemini.model || 'gemini-3.5-flash')
+    currentModel: activeProvider === 'vertex-gemini' ? (env.vertex.model || env.gemini.model || 'gemini-2.5-flash-lite')
       : activeProvider === 'agentrouter' ? env.agentrouter.model
       : activeProvider === 'cheap-inference' ? env.cheaperInference.model
       : activeProvider === 'omniroute' ? (env.omniroute.model || 'auto') : null,
