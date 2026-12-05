@@ -1232,7 +1232,37 @@ async function runGeminiAgent(message, systemPrompt, options = {}) {
   combined.attempts = attempts;
   throw combined;
 }
+// Last-known-good brief: reads the most recent stored brief from Supabase.
+// Used when every AI provider fails, so the dashboard shows real content
+// instead of an error. Returns null when nothing is stored yet.
+async function loadLastGoodBrief() {
+  const supabaseUrl = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!supabaseUrl || !serviceKey) return null;
 
+  try {
+    const res = await fetch(
+      `${supabaseUrl}/rest/v1/ai_briefs?select=*&order=brief_date.desc&limit=1`,
+      { headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } }
+    );
+    if (!res.ok) return null;
+
+    const rows = await res.json();
+    if (!Array.isArray(rows) || !rows.length) return null;
+
+    const row = rows[0];
+    return {
+      working: Array.isArray(row.working) ? row.working : [],
+      slipping: Array.isArray(row.slipping) ? row.slipping : [],
+      nextActions: Array.isArray(row.next_actions) ? row.next_actions : [],
+      provider: row.provider || null,
+      briefDate: row.brief_date || null,
+      stale: true,
+    };
+  } catch {
+    return null;
+  }
+}
 async function fetchAIBrief(context) {
   const now = Date.now();
   
@@ -1693,7 +1723,7 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'A message is required' });
       }
 
-      const userSystemPrompt = String(req.body?.systemPrompt || 'You are the DigitallyDefined Operations AI. Be concise, strategic, and actionable.').trim();
+      let userSystemPrompt = String(req.body?.systemPrompt || 'You are the DigitallyDefined Operations AI. Be concise, strategic, and actionable.').trim();
       const conversation = Array.isArray(req.body?.conversation) ? req.body.conversation : [];
 
       // ---- Website-change detection (same as Hermes edge function) ----
