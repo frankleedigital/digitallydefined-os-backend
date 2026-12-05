@@ -61,6 +61,19 @@ async function migrateOne(fileHtml, title) {
   return out;
 }
 
+// Save a migrated tool back into the shelf at the SAME relative path,
+// after backing up the original with a timestamped .bak beside it.
+function saveToShelf(rel, migratedHtml) {
+  const abs = path.join(SHELF, rel);
+  if (!abs.startsWith(SHELF)) throw new Error('Refusing to write outside shelf');
+  if (!fs.existsSync(abs)) throw new Error(`File not found in shelf: ${rel}`);
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const backup = `${abs}.${stamp}.bak`;
+  fs.copyFileSync(abs, backup);
+  fs.writeFileSync(abs, migratedHtml, 'utf8');
+  return { backup };
+}
+
 // Build a new tool via the AIToolFactory.
 async function buildTool(prompt, category, filename) {
   const mod = await import(pathToFileURL(path.join(ROOT, 'tools', 'tool-factory', 'aiToolFactory.js')).href);
@@ -96,15 +109,22 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (url.pathname === '/api/migrate') {
-      const { html, name } = (await readBody(req));
-      if (!html) return send(400, { error: 'html required' });
-      const migrated = await migrateOne(html, name);
-      return send(200, {
-        original: html,
-        migrated,
-        changed: html !== migrated,
-      });
-    }
+          const { html, name } = (await readBody(req));
+          if (!html) return send(400, { error: 'html required' });
+          const migrated = await migrateOne(html, name);
+          return send(200, {
+            original: html,
+            migrated,
+            changed: html !== migrated,
+          });
+        }
+
+        if (url.pathname === '/api/save') {
+          const { rel, migrated } = (await readBody(req));
+          if (!rel || !migrated) return send(400, { error: 'rel and migrated required' });
+          const { backup } = saveToShelf(rel, migrated);
+          return send(200, { ok: true, saved: rel, backup });
+        }
 
     if (url.pathname === '/api/build') {
       const { prompt, category, filename } = (await readBody(req));

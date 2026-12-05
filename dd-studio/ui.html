@@ -272,12 +272,30 @@ function renderMigrate(data){
       <div class="field"><label>Preview the branded tool</label><iframe class="preview" srcdoc="${esc(data.migrated).replace(/"/g,'&quot;')}"></iframe></div>
       <div class="field"><label>What changed</label><pre class="compare">${diff}</pre></div>
       <div class="actions">
-        <button class="ghost" onclick="downloadResult('migrated.html','migrated')">Download branded .html</button>
+        <button class="act" id="save-shelf-btn" style="flex:1">Save to shelf →</button>
+        <button class="ghost" id="dl-migrated">Download .html</button>
       </div>
+      <div class="hint" id="save-msg">Saves the branded version back to the same folder. Your original is backed up first.</div>
     </div>`;
-  $('dl-migrated').disabled = false;
-  // store for download
   $('dl-migrated').onclick = () => downloadResult('migrated.html', data.migrated);
+  $('save-shelf-btn').onclick = async () => {
+    if (!currentRel) { toast('No tool selected'); return; }
+    const btn = $('save-shelf-btn');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const r = await fetch('/api/save', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ rel: currentRel, migrated: data.migrated })
+      });
+      const res = await r.json();
+      if (res.error) throw new Error(res.error);
+      $('save-msg').innerHTML = `<span class="pill ok">Saved to shelf ✓</span> <span class="muted">Backup: ${esc(res.backup.split(/[\\/]/).pop())}</span>`;
+      toast('Saved to shelf');
+    } catch(e){
+      $('save-msg').innerHTML = `<span class="pill warn">Save failed</span> ${esc(e.message)}`;
+      btn.disabled = false; btn.textContent = 'Save to shelf →';
+    }
+  };
 }
 
 function buildTool(){
