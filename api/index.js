@@ -1299,10 +1299,12 @@ async function fetchAIBrief(context) {
   }
 
   if (!candidates.length) {
+    const lastGood = await loadLastGoodBrief();
     return {
-      working: ['AI brief unavailable — No AI provider API key set.'],
-      slipping: [],
-      nextActions: [],
+      ...(lastGood || { working: [], slipping: [], nextActions: [], briefDate: null, stale: true }),
+      notice: lastGood
+        ? "Showing your brief from " + lastGood.briefDate + ". No AI provider is configured right now."
+        : "Your brief is refreshing. Check back shortly.",
       error: 'No AI provider configured',
       debug: null,
     };
@@ -1365,18 +1367,18 @@ Respond ONLY with a JSON object in this exact format (no markdown, no extra text
     const lastError = err instanceof Error ? err.message : String(err);
     console.error('[fetchAIBrief] all providers failed:', lastError);
 
+    const lastGood = await loadLastGoodBrief();
     const errorResult = {
-      working: ['Community is active and syncing.'],
-      slipping: ['AI brief could not be generated right now.'],
-      nextActions: ['Verify AI gateway credentials and model settings if this persists.'],
+      ...(lastGood || { working: [], slipping: [], nextActions: [], briefDate: null, stale: true }),
+      notice: lastGood
+        ? "Showing your brief from " + lastGood.briefDate + ". A fresh one is on the way."
+        : "Your brief is refreshing. Check back shortly.",
       error: maskErrorDetails(lastError, 'AI'),
       debug: process.env.NODE_ENV !== 'production' ? lastError : null,
     };
 
-    // Cache error briefly
     aiBriefCache.data = errorResult;
     aiBriefCache.expiry = now + 5 * 60 * 1000;
-
     return errorResult;
   }
 }
@@ -2024,19 +2026,57 @@ export default async function handler(req, res) {
     }
 
     if (action === 'agents.list') {
-      if (!checkDashboardApiKey(req)) {
-        return res.status(401).json({ error: 'Unauthorized' });
-      }
-      try {
-        const { handleAgentsList } = await import('../src/agents/hub.js');
-        return res.status(200).json(handleAgentsList());
-      } catch (err) {
-        console.error('[agents.list] failed:', err.message);
-        return res.status(500).json({ success: false, error: err.message });
-      }
-    }
+          if (!checkDashboardApiKey(req)) {
+            return res.status(401).json({ error: 'Unauthorized' });
+          }
+          try {
+            const { handleAgentsList } = await import('../src/agents/hub.js');
+            return res.status(200).json(handleAgentsList());
+          } catch (err) {
+            console.error('[agents.list] failed:', err.message);
+            return res.status(500).json({ success: false, error: err.message });
+          }
+        }
 
-    if (action === 'agents.mission') {
+        // ---- R2 artifact retrieval (agent outputs saved to generated/agents/) ----
+        if (action === 'artifacts.list') {
+          if (!checkDashboardApiKey(req)) {
+            return res.status(401).json({ error: 'Unauthorized' });
+          }
+          try {
+            const { listObjects, R2_PREFIXES } = await import('../lib/r2Storage.js');
+            const keys = await listObjects(R2_PREFIXES.agentOutputs || 'generated/agents/');
+            return res.status(200).json({ success: true, count: keys.length, keys });
+          } catch (err) {
+            // R2 not configured / unreachable — report cleanly, don't 500 the agent list
+            const msg = String(err.message || err);
+            const notConfigured = /Missing R2 env vars/.test(msg);
+            return res.status(notConfigured ? 200 : 502).json({
+              success: false,
+              configured: !notConfigured,
+              count: 0,
+              keys: [],
+              error: notConfigured ? 'R2 not configured (set R2_* env vars to enable artifact saving)' : msg,
+            });
+          }
+        }
+
+        if (action === 'artifact.url') {
+          if (!checkDashboardApiKey(req)) {
+            return res.status(401).json({ error: 'Unauthorized' });
+          }
+          try {
+            const { signedUrl } = await import('../lib/r2Storage.js');
+            const key = String(req.body?.key || req.query?.key || '');
+            if (!key) return res.status(400).json({ success: false, error: 'key required' });
+            const url = await signedUrl(key, 3600);
+            return res.status(200).json({ success: true, key, url });
+          } catch (err) {
+            return res.status(502).json({ success: false, error: String(err.message || err) });
+          }
+        }
+
+        if (action === 'agents.mission') {
       if (!checkDashboardApiKey(req)) {
         return res.status(401).json({ error: 'Unauthorized' });
       }
@@ -2243,7 +2283,7 @@ export default async function handler(req, res) {
         };
       }
       const brief = await fetchAIBrief(context);
-      const saved = await saveMorningBrief(brief).catch(() => ({ saved: false, reason: 'save-failed' }));
+      const saved = (brief.error || brief.stale) ? { saved: false, reason: 'brief-not-fresh' } : await saveMorningBrief(brief).catch(() => ({ saved: false, reason: 'save-failed' }));
       const mail = await emailMorningBrief(brief).catch(() => ({ emailed: false, reason: 'email-failed' }));
       // Auto-post the morning brief to Slack (fire-and-forget; never blocks the job).
       const { postSlack } = await import('../lib/slack.js');
@@ -2391,13 +2431,10 @@ export default async function handler(req, res) {
       });
 
       // Determine which AI provider is active for alerts
-      let activeAiProvider = null;
-      for (const [name, config] of Object.entries(AI_PROVIDERS)) {
-        if (process.env[config.keyEnv]) {
-          activeAiProvider = name;
-          break;
-        }
-      }
+      const omniOn = !!process.env.OMNIROUTE_API_KEY && String(process.env.OMNIROUTE_DISABLED || '').toLowerCase() !== 'true';
+      const activeAiProvider = omniOn
+        ? 'omniroute'
+        : (process.env.GEMINI_FALLBACK_ENABLED === 'true' && process.env.GEMINI_API_KEY ? 'gemini' : null);
 
       const alerts = buildAlerts({
         facebookError: fbData?.error,
@@ -2462,6 +2499,9 @@ export default async function handler(req, res) {
           slipping: aiBrief.slipping,
           nextActions: aiBrief.nextActions,
           provider: aiBrief.provider,
+          notice: aiBrief.notice || null,
+          stale: !!aiBrief.stale,
+          briefDate: aiBrief.briefDate || null,
         },
         alerts,
         metrics: {
