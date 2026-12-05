@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DigitallyDefined Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFFCF9; --card:#FFFFFF; --ink:#111111; --muted:#4A4A4A;
+    --orange:#F18B25; --aqua:#47B7D4; --red:#961A0E;
+    --line:1px solid #111111;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif;font-size:16px;line-height:1.6;min-height:100vh}
+  h1,h2,h3{font-family:'Inter',sans-serif;text-transform:uppercase;letter-spacing:-.02em}
+  .wrap{max-width:1080px;margin:0 auto;padding:2rem 1.25rem 4rem}
+  /* brandbar */
+  .brandbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:var(--line);padding-bottom:1rem;margin-bottom:2rem;flex-wrap:wrap}
+  .wordmark{font-family:'Inter',sans-serif;font-weight:900;font-size:1.15rem;letter-spacing:-.04em;border:var(--line);background:var(--bg);padding:.5rem .75rem}
+  .wordmark em{color:var(--orange);font-style:italic}
+  .tagline{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  /* tabs */
+  .tabs{display:flex;gap:0;border:var(--line);background:var(--card);margin-bottom:1.5rem;flex-wrap:wrap}
+  .tab{flex:1;min-width:220px;padding:1rem 1.25rem;background:var(--card);border:0;border-right:var(--line);cursor:pointer;font-family:'Inter',sans-serif;font-weight:700;text-transform:uppercase;font-size:.8rem;letter-spacing:.04em;text-align:left;color:var(--muted)}
+  .tab:last-child{border-right:0}
+  .tab[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+  .tab small{display:block;font-family:'DM Sans',sans-serif;font-weight:400;text-transform:none;letter-spacing:0;font-size:.72rem;margin-top:.25rem;opacity:.8}
+  /* panels */
+  .panel{background:var(--card);border:var(--line);padding:1.5rem;margin-bottom:1.5rem}
+  .panel h2{font-size:1.35rem;margin-bottom:.35rem}
+  .panel .sub{color:var(--muted);font-size:.9rem;margin-bottom:1.25rem;max-width:70ch}
+  label{display:block;font-family:'Inter',sans-serif;font-weight:700;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.4rem}
+  input[type=text],select,textarea{width:100%;border:var(--line);background:var(--bg);padding:.7rem .85rem;font-family:'DM Sans',sans-serif;font-size:1rem;color:var(--ink);border-radius:0}
+  textarea{min-height:110px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:3px solid var(--aqua);outline-offset:0}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+  @media(max-width:640px){.row{grid-template-columns:1fr}}
+  .field{margin-bottom:1rem}
+  button.act{font-family:'Inter',sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.04em;font-size:.9rem;padding:1rem 1.5rem;border:var(--line);background:var(--orange);color:#fff;cursor:pointer;width:100%}
+  button.act:hover:not(:disabled){opacity:.92}
+  button.act:disabled{opacity:.5;cursor:not-allowed}
+  button.ghost{background:#fff;border:var(--line);color:var(--ink);font-family:'Inter',sans-serif;font-weight:700;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;padding:.7rem 1rem;cursor:pointer;border:var(--line)}
+  button.ghost:hover{background:var(--bg)}
+  .hint{font-size:.8rem;color:var(--muted);margin-top:.6rem}
+  /* results */
+  .result{margin-top:1rem}
+  .result .bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.75rem}
+  .pill{display:inline-block;font-family:'Inter',sans-serif;font-weight:700;font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;padding:.35rem .7rem;border:var(--line);background:var(--bg)}
+  .pill.ok{background:#D9F2E3}
+  .pill.warn{background:#FBE3D6}
+  pre.compare{background:var(--ink);color:var(--bg);font-family:ui-monospace,Menlo,monospace;font-size:.72rem;padding:1rem;overflow:auto;max-height:340px;border:var(--line)}
+  .diff-line{display:block}
+  .diff-add{color:#B9F6CA}
+  .diff-del{color:#FFB3B3}
+  iframe.preview{width:100%;height:520px;border:var(--line);background:#fff;display:block}
+  .actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem}
+  .download{margin-left:auto}
+  .err{background:#FBE3D6;border:var(--line);padding:1rem;font-size:.9rem;white-space:pre-wrap}
+  .muted{color:var(--muted)}
+  .tool-list{max-height:260px;overflow:auto;border:var(--line)}
+  .tool-list label{display:flex;gap:.6rem;align-items:center;padding:.5rem .75rem;border-bottom:1px solid #E5E1DA;cursor:pointer;font-weight:400;font-size:.9rem;text-transform:none;letter-spacing:0;margin:0}
+  .tool-list label:last-child{border-bottom:0}
+  .tool-list label:hover{background:var(--bg)}
+  .tool-list input{accent-color:var(--orange);width:auto}
+  .tool-list .cat{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-family:'Inter',sans-serif}
+  .toast{position:fixed;bottom:1rem;right:1rem;background:var(--ink);color:var(--bg);padding:.85rem 1.1rem;font-size:.85rem;border:var(--line);max-width:340px;display:none;z-index:50}
+  .toast.show{display:block}
+  code{background:var(--bg);border:var(--line);padding:.1rem .35rem;font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brandbar">
+    <div class="wordmark">DIGITALLY<em>DEFINED</em></div>
+    <div class="tagline">Studio — one app, two jobs</div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" id="tab-1" onclick="show(1)">
+      1 · Brand up an existing tool
+      <small>Pick one you already made, make it follow the guidelines</small>
+    </button>
+    <button class="tab" role="tab" aria-selected="false" id="tab-2" onclick="show(2)">
+      2 · Build a new one
+      <small>Type an idea, get a brand-new tool</small>
+    </button>
+  </div>
+
+  <!-- ============ TAB 1 ============ -->
+  <section id="panel-1" role="tabpanel">
+    <div class="panel">
+      <h2>Brand up an existing tool</h2>
+      <p class="sub">Pick any tool already in your shelf. It gets brought to the DigitallyDefined standard — the canonical header, the <code>#FFFCF9</code> background, flat soft brutalism (no rounded corners, no shadows, no gradients), and the orange/black wordmark. Your tool's actual logic is left intact.</p>
+
+      <div class="field">
+        <label>Choose a tool</label>
+        <div id="tool-picker-wrap"></div>
+        <div class="hint" id="tool-meta"></div>
+      </div>
+
+      <div class="actions">
+        <button class="act" id="migrate-btn" onclick="migrateSelected()" style="flex:1">Brand it up →</button>
+        <button class="ghost" onclick="downloadResult('migrated.html','migrated')" id="dl-migrated" disabled>Download branded</button>
+      </div>
+      <div class="hint">A backup is made automatically before anything changes.</div>
+    </div>
+
+    <div id="migrate-out"></div>
+  </section>
+
+  <!-- ============ TAB 2 ============ -->
+  <section id="panel-2" role="tabpanel" style="display:none">
+    <div class="panel">
+      <h2>Build a new tool</h2>
+      <p class="sub">Tell me what you want in plain English. It builds a complete, on-brand interactive tool — background, header, layout, and styling already handled.</p>
+
+      <div class="field">
+        <label for="build-prompt">What should the tool do?</label>
+        <textarea id="build-prompt" placeholder="e.g. A calculator that tells a Gen X woman how much she needs to save monthly to hit her freedom number"></textarea>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="build-category">Category</label>
+          <select id="build-category">
+            <option value="calculators">Calculators &amp; Planners</option>
+            <option value="wealth_planning">Wealth &amp; Real Estate</option>
+            <option value="playbooks_guides">Playbooks &amp; Guides</option>
+            <option value="content_ai_systems">Content &amp; AI Systems</option>
+            <option value="legacy_os">Legacy OS</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="build-filename">File name (optional)</label>
+          <input type="text" id="build-filename" placeholder="my_tool.html">
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="act" id="build-btn" onclick="buildTool()">Build it →</button>
+        <button class="ghost" onclick="downloadResult('built.html','built')" id="dl-built" disabled>Download</button>
+      </div>
+    </div>
+
+    <div id="build-out"></div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let lastBuilt = null;
+
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function show(n){
+  $('tab-1').setAttribute('aria-selected', n === 1);
+  $('tab-2').setAttribute('aria-selected', n === 2);
+  $('panel-1').style.display = n === 1 ? 'block' : 'none';
+  $('panel-2').style.display = n === 2 ? 'block' : 'none';
+}
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// diff: simple line-based, returns html of +/- lines
+function diffHTML(before, after){
+  const a = before.split('\n');
+  const b = after.split('\n');
+  // crude: show lines that differ by index when lengths similar, else show 'after'
+  if (a.length === b.length){
+    let out = '';
+    let any = false;
+    for (let i=0;i<a.length;i++){
+      if (a[i] !== b[i]){ any = true; out += '<span class="diff-del">- ' + esc(a[i]).slice(0,200) + '</span>\n<span class="diff-add">+ ' + esc(b[i]).slice(0,200) + '</span>\n'; }
+    }
+    if (any) return out;
+  }
+  return '<span class="diff-add">+ (file changed — see preview)</span>';
+}
+
+async function loadTools(){
+  try {
+    const r = await fetch('/api/tools');
+    const { tools } = await r.json();
+    const holder = document.createElement('div');
+    holder.className = 'tool-list';
+    holder.id = 'tool-list';
+    if (!tools.length){
+      holder.innerHTML = '<label style="cursor:default"><span class="muted">No tools found in shelf/html-tools.</span></label>';
+    }
+    tools.forEach(t => {
+      const parts = t.split(/[\\/]/);
+      const rawCat = parts.length > 1 ? parts[0] : 'root';
+      const cat = rawCat.replace(/^\d+_/, '').replace(/_/g, ' ');
+      const name = parts[parts.length-1].replace('.html','').replace(/_/g, ' ');
+      const lab = document.createElement('label');
+      lab.innerHTML = `<input type="radio" name="tool" value="${esc(t)}"> <span>${esc(name)}<br><span class="cat">${esc(cat)}</span></span>`;
+      holder.appendChild(lab);
+    });
+    const wrap = $('tool-picker-wrap');
+    wrap.innerHTML = '';
+    wrap.appendChild(holder);
+    holder.querySelectorAll('input[type=radio]').forEach(r => r.onchange = loadTool);
+    toast(`Loaded ${tools.length} tools`);
+  } catch(e){ toast('Could not load tools: ' + e.message); }
+}
+
+let currentRel = null;
+let currentOriginal = null;
+
+async function loadTool(){
+  const checked = document.querySelector('input[name=tool]:checked');
+  if (!checked) return;
+  currentRel = checked.value;
+  currentOriginal = null;
+  $('migrate-out').innerHTML = '';
+  $('dl-migrated').disabled = true;
+  try {
+    const r = await fetch('/api/tool', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ rel: currentRel })
+    });
+    const data = await r.json();
+    currentOriginal = data.html;
+    $('tool-meta').innerHTML = `<span class="pill">${esc(currentRel.split(/[\\/]/).pop().replace('.html','')).replace(/_/g,' ')}</span> <span class="muted">${(currentOriginal.length/1024).toFixed(1)} KB · ready to brand</span>`;
+  } catch(e){ toast('Could not load tool: ' + e.message); }
+}
+
+async function migrateSelected(){
+  if (!currentOriginal) { toast('Pick a tool first'); return; }
+  const btn = $('migrate-btn');
+  btn.disabled = true; btn.textContent = 'Branding…';
+  try {
+    const r = await fetch('/api/migrate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ html: currentOriginal, name: currentRel })
+    });
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    renderMigrate(data);
+  } catch(e){
+    $('migrate-out').innerHTML = `<div class="err">Failed: ${esc(e.message)}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Brand it up →';
+  }
+}
+
+function renderMigrate(data){
+  const out = $('migrate-out');
+  if (!data.changed){
+    out.innerHTML = `<div class="panel"><span class="pill ok">Already on-brand</span><p class="sub" style="margin:.75rem 0 0">This tool already follows the DigitallyDefined standard. No changes needed.</p></div>`;
+    $('dl-migrated').disabled = true;
+    return;
+  }
+  const diff = diffHTML(data.original, data.migrated);
+  out.innerHTML = `
+    <div class="panel">
+      <div class="bar">
+        <span class="pill ok">Branded ✓</span>
+        <span class="muted" style="font-size:.85rem">Logic preserved · background + structure standardized</span>
+      </div>
+      <div class="field"><label>Preview the branded tool</label><iframe class="preview" srcdoc="${esc(data.migrated).replace(/"/g,'&quot;')}"></iframe></div>
+      <div class="field"><label>What changed</label><pre class="compare">${diff}</pre></div>
+      <div class="actions">
+        <button class="ghost" onclick="downloadResult('migrated.html','migrated')">Download branded .html</button>
+      </div>
+    </div>`;
+  $('dl-migrated').disabled = false;
+  // store for download
+  $('dl-migrated').onclick = () => downloadResult('migrated.html', data.migrated);
+}
+
+function buildTool(){
+  const prompt = $('build-prompt').value.trim();
+  if (!prompt){ toast('Describe the tool you want first'); return; }
+  const category = $('build-category').value;
+  const filename = $('build-filename').value.trim() || undefined;
+  const btn = $('build-btn');
+  btn.disabled = true; btn.textContent = 'Building…';
+  $('build-out').innerHTML = '';
+  try {
+    // fire and wait
+    fetch('/api/build', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ prompt, category, filename })
+    }).then(async r => {
+      const data = await r.json();
+      if (data.error) throw new Error(data.error);
+      lastBuilt = data.html;
+      const out = $('build-out');
+      const val = data.validation || {};
+      const ok = val.passed !== false;
+      out.innerHTML = `
+        <div class="panel">
+          <div class="bar">
+            <span class="pill ${ok?'ok':'warn'}">${ok?'Built ✓':'Built — check notes'}</span>
+            <span class="muted" style="font-size:.85rem">${esc(data.filePath || 'shelf/html-tools/generated')}</span>
+          </div>
+          <div class="field"><label>Preview your new tool</label><iframe class="preview" srcdoc="${esc(data.html).replace(/"/g,'&quot;')}"></iframe></div>
+          <div class="actions">
+            <button class="ghost" onclick="downloadResult('${esc((data.filePath||'built.html').split(/[/\\]/).pop())}', lastBuilt)">Download .html</button>
+          </div>
+        </div>`;
+      $('dl-built').disabled = false;
+      $('dl-built').onclick = () => downloadResult('built.html', lastBuilt);
+    }).catch(e => {
+      $('build-out').innerHTML = `<div class="err">Failed: ${esc(e.message)}</div>`;
+    }).finally(() => { btn.disabled = false; btn.textContent = 'Build it →'; });
+  } catch(e){ toast('Error: ' + e.message); }
+}
+
+function downloadResult(filename, content){
+  const blob = new Blob([content], { type:'text/html' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  toast('Downloaded ' + filename);
+}
+
+loadTools();
+</script>
+</body>
+</html>
